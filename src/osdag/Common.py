@@ -9,7 +9,9 @@ import math
 import logging
 from importlib.resources import files
 
-PATH_TO_DATABASE = files("osdag.data.ResourceFiles.Database").joinpath("Intg_osdag.sqlite")
+from .catalogue_bootstrap import bundled_catalogue_path
+
+PATH_TO_DATABASE = bundled_catalogue_path()
 
 from functools import lru_cache
 import sqlite3

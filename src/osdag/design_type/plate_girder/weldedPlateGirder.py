@@ -852,6 +852,9 @@ class PlateGirderWelded(Member):
         depth = self.section_property.depth
         if not all(math.isfinite(x) and x > 0 for x in (width, thickness, depth)) or 2 * thickness >= depth:
             raise ValueError("Welded plate girder not assessed: invalid flange geometry.")
+        fy, gamma_m0 = self.material_property.fy, self.gamma_m0
+        if not all(math.isfinite(x) and x > 0 for x in (fy, gamma_m0)):
+            raise ValueError("Welded plate girder not assessed: invalid steel yield strength or resistance factor.")
         y_top = (depth - thickness) / 2
         i_flange = 2 * (width * thickness**3 / 12 + width * thickness * y_top**2)
         zez_flange = i_flange / (depth / 2)
@@ -860,8 +863,8 @@ class PlateGirderWelded(Member):
             self.section_class_girder,
             zpz_flange,
             zez_flange,
-            self.material_property.fy,
-            self.gamma_m0,
+            fy,
+            gamma_m0,
             self.support,
         )
         self.beta_b_lt = 1 if self.section_class_girder in ("Plastic", "Compact") else zez_flange / zpz_flange

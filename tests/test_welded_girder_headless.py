@@ -79,3 +79,21 @@ class WeldedGirderBenchmarks(TestCase):
                 with self.assertRaisesRegex(NotImplementedError, "not assessed"):
                     self.methods["bending_strength_girder"](trial)
                 self.assertFalse(hasattr(trial, "M_d"))
+
+    def test_plastic_and_compact_flange_bending_against_force_couple(self):
+        # Independent mechanics: compressive force acts at upper flange centroid
+        # and tensile force at lower centroid 580 mm away.
+        expected = (200 * 20 * 250 / 1.1) * 580
+        for section_class in ("Plastic", "Compact"):
+            with self.subTest(section_class=section_class):
+                trial = self.girder(section_class_girder=section_class)
+                actual = self.methods["bending_strength_girder"](trial)
+                self.assertAlmostEqual(actual, expected, delta=0.01)
+
+    def test_unphysical_material_input_never_returns_capacity(self):
+        for fy, gamma in ((0, 1.1), (-250, 1.1), (math.nan, 1.1), (250, 0), (250, math.inf)):
+            with self.subTest(fy=fy, gamma=gamma):
+                trial = self.girder(material_property=SimpleNamespace(fy=fy), gamma_m0=gamma)
+                with self.assertRaisesRegex(ValueError, "yield strength or resistance factor"):
+                    self.methods["bending_strength_girder"](trial)
+                self.assertFalse(hasattr(trial, "M_d"))

@@ -59,7 +59,6 @@ import logging
 import subprocess
 from ..get_DPI_scale import scale,height,width
 from ..cad.cad3dconnection import cadconnection
-from pynput.mouse import Button, Controller
 
 class MyTutorials(QDialog):
     def __init__(self, parent=None):
@@ -122,16 +121,10 @@ class Ui_ModuleWindow(QtWidgets.QMainWindow):
         return super(Ui_ModuleWindow, self).resizeEvent(event)
 
     def changeEvent(self, event):
-        if event.type() == QEvent.WindowStateChange:
-            if event.oldState() == Qt.WindowNoState or self.windowState() == Qt.WindowMaximized:
-                print("WindowMaximized")
-                x = width//2
-                y = height//2
-                mouse = Controller()
-                original = mouse.position
-                mouse.position = (x, y)
-                mouse.click(Button.left, 1)
-                mouse.position = original
+        # Use the window manager for focus. Never move or click the system cursor.
+        super().changeEvent(event)
+        if event.type() == QEvent.WindowStateChange and self.isMaximized():
+            self.activateWindow()
 
     def resize_dockComponents(self):
 
