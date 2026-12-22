@@ -38,6 +38,11 @@ Debugging tools
 '''
 # from icecream import ic
 
+WELDED_GIRDER_NOT_ASSESSED = (
+    "Welded plate girder not assessed: the end-to-end IS 800:2007 design and "
+    "reporting path is not independently verified. No design result was produced."
+)
+
 class Custom_Girder():#Material
     # def __new__(self,design_dictionary):
     def __init__(self, design_dictionary,design):
@@ -445,68 +450,10 @@ class PlateGirderWelded(Member):
         return out_list
 
     def func_for_validation(self, design_dictionary):
-        print(f"func_for_validation here")
-        all_errors = []
+        # The old GUI path could set design_status=True without checking bending.
         self.design_status = False
-        flag = False
-        flag1 = False
-        flag2 = False
-        flag3 = False
-        flag4 = False
-        option_list = self.input_values(self)
-        missing_fields_list = []
-        print(f'func_for_validation option_list {option_list}'
-            f"\n  design_dictionary {design_dictionary}")
-        for option in option_list:
-            # print(option_list)
-            if option[2] == TYPE_TEXTBOX and option[0] == KEY_LENGTH or option[0] == KEY_SHEAR or option[0] == KEY_MOMENT:
-                if design_dictionary[option[0]] == '':
-                    missing_fields_list.append(option[1])
-                    continue
-                if option[0] == KEY_LENGTH:
-                    if float(design_dictionary[option[0]]) <= 0.0:
-                        print("Input value(s) cannot be equal or less than zero.")
-                        error = "Input value(s) cannot be equal or less than zero."
-                        all_errors.append(error)
-                    else:
-                        flag1 = True
-                elif option[0] == KEY_SHEAR:
-                    if float(design_dictionary[option[0]]) < 0.0:
-                        print("Input value(s) cannot be less than zero.")
-                        error = "Input value(s) cannot be less than zero."
-                        all_errors.append(error)
-                    else:
-                        flag2 = True
-                elif option[0] == KEY_MOMENT:
-                    if float(design_dictionary[option[0]]) < 0.0:
-                        print("Input value(s) cannot be less than zero.")
-                        error = "Input value(s) cannot be less than zero."
-                        all_errors.append(error)
-                    else:
-                        flag3 = True
-            if option[0] == KEY_tf :
-                if design_dictionary[KEY_tf] != "" and design_dictionary[KEY_tw] != "" and design_dictionary[KEY_dw] != "" and design_dictionary[KEY_bf] != "":
-                    flag4 = True
-                # TODO elif design_dictionary[KEY_tf] == "" and design_dictionary[KEY_tw] == "" and design_dictionary[KEY_dw] == "" and design_dictionary[KEY_bf] == "":
-                #     flag4 = True
-                else:
-                    list_adder = lambda x,y: missing_fields_list.append(x) if design_dictionary[y] == "" else False
-                    for i in [(KEY_tf,KEY_DISP_tf),(KEY_tw,KEY_DISP_tw),(KEY_dw,KEY_DISP_dw),(KEY_bf,KEY_DISP_bf)]:
-                        list_adder(i[1],i[0])
+        return [WELDED_GIRDER_NOT_ASSESSED]
 
-
-        if len(missing_fields_list) > 0:
-            error = self.generate_missing_fields_error_string(self, missing_fields_list)
-            all_errors.append(error)
-        else:
-            flag = True
-
-        if flag and flag1 and flag2 and flag3 and flag4:
-            print(f"\n design_dictionary{design_dictionary}")
-            self.set_input_values(self, design_dictionary) #
-            self.results(self, design_dictionary) #
-        else:
-            return all_errors
     def isfloat(input_list):
         for i in range(len(input_list)):
             try:
@@ -891,138 +838,36 @@ class PlateGirderWelded(Member):
 
         # self.shear_strength = self.myround(self.V_d,5,'low')
     def bending_strength_girder(self):
-        # print('Inside bending_strength of girder ')
-        # web_class = IS800_2007.Table2_i(
-        #     (self.section_property.flange_width - self.section_property.web_thickness)/2,
-        #     self.section_property.flange_thickness,
-        #     self.material_property.fy, self.section_property.type
-        # )[0]
-        # flange_class = IS800_2007.Table2_i(
-        #     self.section_property.depth - 2 * self.section_property.flange_thickness,
-        #     self.section_property.web_thickness,
-        #     self.material_property.fy,self.section_property.type
-        # )[0]
-        # if flange_class == "Slender" or web_class == "Slender":
-        #     self.section_class_girder = "Slender"
-        # else:
-        #     if flange_class == "Plastic" and web_class == "Plastic":
-        #         self.section_class_girder = "Plastic"
-        #     elif flange_class == "Plastic" and web_class == "Compact":
-        #         self.section_class_girder = "Compact"
-        #     elif flange_class == "Plastic" and web_class == "Semi-Compact":
-        #         self.section_class_girder = "Semi-Compact"
-        #     elif flange_class == "Compact" and web_class == "Plastic":
-        #         self.section_class_girder = "Compact"
-        #     elif flange_class == "Compact" and web_class == "Compact":
-        #         self.section_class_girder = "Compact"
-        #     elif flange_class == "Compact" and web_class == "Semi-Compact":
-        #         self.section_class_girder = "Semi-Compact"
-        #     elif flange_class == "Semi-Compact" and web_class == "Plastic":
-        #         self.section_class_girder = "Semi-Compact"
-        #     elif flange_class == "Semi-Compact" and web_class == "Compact":
-        #         self.section_class_girder = "Semi-Compact"
-        #     elif flange_class == "Semi-Compact" and web_class == "Semi-Compact":
-        #         self.section_class_girder = "Semi-Compact"
-        # 4 - design bending strength
-        I_flange = 2 * (self.section_property.flange_width * self.section_property.flange_thickness**3/12 + self.section_property.flange_width * self.section_property.flange_thickness * (self.section_property.depth/2 - self.section_property.flange_thickness/2)**2)
-        Zez_flange = I_flange / self.section_property.depth /2
-        y_top = (self.section_property.flange_width * self.section_property.flange_thickness * (self.section_property.depth - self.section_property.flange_thickness)/2) / (self.section_property.flange_width * self.section_property.flange_thickness)
-        Zpz_flange = 2 * self.section_property.flange_width * self.section_property.flange_thickness * y_top
-        M_d = IS800_2007.cl_8_2_1_2_design_bending_strength(
+        """Legacy IS 800:2007 flange-only low-shear calculation, not a girder design."""
+        if getattr(self, "design_type", None) != KEY_DISP_DESIGN_TYPE_FLEXURE:
+            raise NotImplementedError("Welded plate girder not assessed: lateral-torsional buckling is unverified.")
+        if getattr(self, "high_shear_check", None) is not False:
+            raise NotImplementedError("Welded plate girder not assessed: low shear has not been established.")
+        if getattr(self, "section_class_girder", None) not in ("Plastic", "Compact", "Semi-Compact"):
+            raise NotImplementedError("Welded plate girder not assessed: section class is unverified.")
+        if getattr(self, "support", None) not in (KEY_DISP_SUPPORT1, KEY_DISP_SUPPORT2):
+            raise NotImplementedError("Welded plate girder not assessed: support condition is unverified.")
+        width = self.section_property.flange_width
+        thickness = self.section_property.flange_thickness
+        depth = self.section_property.depth
+        if not all(math.isfinite(x) and x > 0 for x in (width, thickness, depth)) or 2 * thickness >= depth:
+            raise ValueError("Welded plate girder not assessed: invalid flange geometry.")
+        y_top = (depth - thickness) / 2
+        i_flange = 2 * (width * thickness**3 / 12 + width * thickness * y_top**2)
+        zez_flange = i_flange / (depth / 2)
+        zpz_flange = 2 * width * thickness * y_top
+        m_d = IS800_2007.cl_8_2_1_2_design_bending_strength(
             self.section_class_girder,
-            Zpz_flange,
-            Zez_flange,
+            zpz_flange,
+            zez_flange,
             self.material_property.fy,
             self.gamma_m0,
             self.support,
         )
-        if self.section_class_girder in ('Plastic', 'Compact'):
-            self.beta_b_lt = 1
-        else :            self.beta_b_lt = Zez_flange/Zpz_flange
-        self.M_d = M_d
-        if self.design_type == KEY_DISP_DESIGN_TYPE_FLEXURE:
-            if self.high_shear_check:
-                if self.section_class_girder in ("Plastic", "Compact"):
-                    # M_d above is computed from flanges alone (M_fd), the safe IS 800 Cl. 9.2.2 lower bound under high shear.
-                    bending_strength_section = M_d
-                else:
-                    bending_strength_section = (
-                        self.section_property.elast_sec_mod_z
-                        * self.material_property.fy
-                        / self.gamma_m0
-                    )
-            else:
-                bending_strength_section = M_d
-            print('Inside bending_strength 1', M_d, self.high_shear_check, bending_strength_section)
-        else:
-            # self.It = (
-            #     2
-            #     * self.section_property.flange_width
-            #     * self.section_property.flange_thickness**3
-            # ) / 3 + (
-            #     (self.section_property.depth - self.section_property.flange_thickness)
-            #     * self.section_property.web_thickness**3
-            # ) / 3
-            self.hf = self.section_property.depth - self.section_property.flange_thickness
-            # self.Iw = 0.5**2 * self.section_property.mom_inertia_y * self.hf**2
-            self.fcrb = IS800_2007.cl_8_2_2_Unsupported_beam_bending_fcrb(
-                self.material_property.modulus_of_elasticity,
-                self.effective_length/self.section_property.rad_of_gy_y,
-                self.hf/self.section_property.flange_thickness
-            )
-
-            if self.section_class_girder == "Plastic" or self.section_class_girder == "Compact":
-                self.beta_b_lt = 1.0
-            else:
-                self.beta_b_lt = (
-                    self.section_property.elast_sec_mod_z
-                    / self.section_property.plast_sec_mod_z
-                )
-            if self.section_property.type == "Rolled":
-                alpha_lt = 0.21
-            else:
-                alpha_lt = 0.49
-            lambda_lt = IS800_2007.cl_8_2_2_1_elastic_buckling_moment_fcrb(
-                self.material_property.fy, self.fcrb
-            )
-            phi_lt = IS800_2007.cl_8_2_2_Unsupported_beam_bending_phi_lt(
-                alpha_lt, lambda_lt
-            )
-            X_lt = IS800_2007.cl_8_2_2_Unsupported_beam_bending_stress_reduction_factor(
-                phi_lt, lambda_lt
-            )
-            fbd = IS800_2007.cl_8_2_2_Unsupported_beam_bending_compressive_stress(
-                X_lt, self.material_property.fy, self.gamma_m0
-            )
-            bending_strength_section = IS800_2007.cl_8_2_2_Unsupported_beam_bending_strength(
-                    self.section_property.plast_sec_mod_z,
-                    self.section_property.elast_sec_mod_z,
-                    fcd=fbd,
-                    section_class=self.section_class_girder
-                )
-
-
-            # self.beta_b_lt = beta_b
-            self.alpha_lt = alpha_lt
-            # self.lambda_lt = lambda_lt
-            self.phi_lt = phi_lt
-            self.X_lt = X_lt
-            self.fbd_lt = fbd
-            self.lateral_tb = self.fcrb * 10**-6
-            print('Inside bending_strength 2.1', fbd, self.section_property.plast_sec_mod_z )
-            if self.high_shear_check:
-                if self.section_class_girder == "Plastic" or self.section_class_girder == "Compact":
-                    bending_strength_section = self.bending_strength_reduction(self,Md=bending_strength_section
-                    )
-                else:
-                    bending_strength_section = (
-                        self.beta_b_lt
-                        * self.section_property.plast_sec_mod_z
-                        * fbd
-                    )
-            print('Inside bending_strength 2',It,self.hf,self.Iw,self.fcrb ,self.beta_b_lt,alpha_lt,lambda_lt,phi_lt,X_lt,fbd,bending_strength_section)
-        self.bending_strength_section_reduced = bending_strength_section
-        return bending_strength_section
+        self.beta_b_lt = 1 if self.section_class_girder in ("Plastic", "Compact") else zez_flange / zpz_flange
+        self.M_d = m_d
+        self.bending_strength_section_reduced = m_d
+        return m_d
 
     def plate_girder_strength(self):
         Flexure.plate_girder_strength(self)
@@ -1048,68 +893,9 @@ class PlateGirderWelded(Member):
             break
 
     def results(self, design_dictionary):
+        self.design_status = False
+        raise NotImplementedError(WELDED_GIRDER_NOT_ASSESSED)
 
-        # sorting results from the dataset
-        # if len(self.input_section_list) > 1:
-        # results based on UR
-        self.common_result(self,self.section_list,"NA")
-        self.design_status = True
-
-        return 0
-
-        if self.optimization_parameter == "Utilization Ratio":
-            filter_UR = filter(
-                lambda x: x <= min(self.allowable_utilization_ratio, 1.0),
-                self.optimum_section_ur
-            )
-            self.optimum_section_ur = list(filter_UR)
-
-            self.optimum_section_ur.sort()
-            # print(f"self.optimum_section_ur{self.optimum_section_ur}")
-            # print(f"self.result_UR{self.result_UR}")
-
-            # selecting the section with most optimum UR
-            if len(self.optimum_section_ur) == 0:  # no design was successful
-                logger.warning(
-                    "The sections selected by the solver from the defined list of sections did not satisfy the Utilization Ratio (UR) "
-                    "criteria"
-                )
-                logger.error(
-                    "The solver did not find any adequate section from the defined list."
-                )
-                logger.info(
-                    "Re-define the list of sections or check the Design Preferences option and re-design."
-                )
-                self.design_status = False
-                # self.design_status_list.append(self.design_status)
-
-            else:
-                self.result_UR = self.optimum_section_ur[
-                    -1
-                ]  # optimum section which passes the UR check
-                print(f"self.result_UR{self.result_UR}")
-                self.design_status = True
-                # self.common_result(
-                #     self,
-                #     list_result=self.optimum_section_ur_results,
-                #     result_type=self.result_UR,
-                # )
-
-        else:  # results based on cost
-            self.optimum_section_cost.sort()
-
-            # selecting the section with most optimum cost
-            self.result_cost = self.optimum_section_cost[0]
-            self.design_status = True
-
-        self.design_status_list.append(self.design_status)
-        for status in self.design_status_list:
-            print('status list', status)
-            if status is False:
-                self.design_status = False
-                break
-            else:
-                self.design_status = True
     def common_result(self, list_result, result_type, flag=1):
         # self.result_designation = list_result[result_type]["Designation"]
         ic()
@@ -1144,15 +930,4 @@ class PlateGirderWelded(Member):
     ### start writing save_design from here!
     def save_design(self, popup_summary):
 
-        self.report_input = \
-            {#KEY_MAIN_MODULE: self.mainmodule,
-                KEY_MODULE: self.module, #"Axial load on column "
-            }
-
-        print(sys.path[0])
-        rel_path = str(sys.path[0])
-        rel_path = os.path.abspath(".") # TEMP
-        rel_path = rel_path.replace("\\", "/")
-        fname_no_ext = popup_summary['filename']
-        CreateLatex.save_latex(CreateLatex(), self.report_input, self.report_check, popup_summary, fname_no_ext,
-                              rel_path, [], '', module=self.module) #
+        raise NotImplementedError(WELDED_GIRDER_NOT_ASSESSED)

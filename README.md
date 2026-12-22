@@ -41,7 +41,7 @@
     
     		i) Go to the location where Osdag was installed and run "Uninstall.exe".
    
-    # Note: If you have an active Antivirus package installed on your system please disable it during the installation of Osdag. Since, Osdag is not registered with the Microsoft store, the antivirus might block installation/running of Osdag. Osdag does not install any harmful package on your system.
+    Keep antivirus enabled. Use a trusted upstream release and check its signature or a checksum published by the upstream distributor, when available.
     
     To install Osdag, Run Osdag_windows_setup.exe
     
@@ -296,3 +296,7 @@ This program comes with ABSOLUTELY NO WARRANTY. This is free software, and you a
 The beta version of Osdag is released under the terms and conditions of the GNU LESSER GENERAL PUBLIC LICENSE (LGPL) Version 3.
 
 =============================== End of File ===============================
+
+### Fork validation scope
+
+The calculations in this fork target the legacy IS 800:2007 edition, not IS 800:2026. Confirm the project-adopted edition. The welded plate-girder design/report interface intentionally returns **Not assessed** pending independent qualification. See [engineering validation](docs/engineering/VALIDATION.md).
