@@ -50,3 +50,32 @@ class WeldedGirderBenchmarks(TestCase):
         for name in ("results", "save_design"):
             with self.subTest(method=name), self.assertRaisesRegex(NotImplementedError, "not assessed"):
                 self.methods[name](trial, {})
+
+    def test_similarity_scaling_semi_compact_strength(self):
+        # Similar sections have elastic section moduli proportional to length cubed.
+        base = self.methods["bending_strength_girder"](self.girder())
+        for scale in (0.5, 2.0):
+            with self.subTest(scale=scale):
+                shape = SimpleNamespace(flange_width=200 * scale, flange_thickness=20 * scale, depth=600 * scale)
+                actual = self.methods["bending_strength_girder"](self.girder(section_property=shape))
+                self.assertAlmostEqual(actual / base, scale**3, places=10)
+
+    def test_zero_and_overlapping_flange_geometry_never_returns_capacity(self):
+        for width, thickness, depth in (
+            (0, 20, 600), (200, -20, 600), (200, 300, 600), (200, 301, 600),
+            (math.nan, 20, 600), (200, 20, math.inf),
+        ):
+            with self.subTest(width=width, thickness=thickness, depth=depth):
+                shape = SimpleNamespace(flange_width=width, flange_thickness=thickness, depth=depth)
+                trial = self.girder(section_property=shape)
+                with self.assertRaisesRegex(ValueError, "invalid flange geometry"):
+                    self.methods["bending_strength_girder"](trial)
+                self.assertFalse(hasattr(trial, "M_d"))
+
+    def test_unverified_support_and_slender_section_never_return_capacity(self):
+        for overrides in ({"support": None}, {"section_class_girder": "Slender"}):
+            with self.subTest(overrides=overrides):
+                trial = self.girder(**overrides)
+                with self.assertRaisesRegex(NotImplementedError, "not assessed"):
+                    self.methods["bending_strength_girder"](trial)
+                self.assertFalse(hasattr(trial, "M_d"))
