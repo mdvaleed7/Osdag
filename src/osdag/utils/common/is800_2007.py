@@ -5,8 +5,32 @@ Started on 01 - Nov - 2018
 @author: ajmalbabums
 """
 import math
-from ...Common import *
-# from ...Common import KEY_DP_FAB_SHOP
+from ...steel_design_labels import (
+    KEY_Compact,
+    KEY_DISP_LOAD1,
+    KEY_DISP_LOAD2,
+    KEY_DISP_SUPPORT1,
+    KEY_DISP_SUPPORT2,
+    KEY_DP_FAB_FIELD,
+    KEY_DP_FAB_SHOP,
+    KEY_Plastic,
+    KEY_SemiCompact,
+    Support1,
+    Support2,
+    Support3,
+    Support4,
+    Top1,
+    Top2,
+    Top3,
+    Top4,
+    Torsion_Restraint1,
+    Torsion_Restraint2,
+    Torsion_Restraint3,
+    Warping_Restraint1,
+    Warping_Restraint2,
+    Warping_Restraint4,
+    Warping_Restraint5,
+)
 
 
 class IS800_2007(object):
@@ -841,8 +865,8 @@ class IS800_2007(object):
                 k2 = 0.6
                 k3 = 5
             elif fixity == 'Partial':
-                temp = cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg(length, r_min, b1, b2, t, f_y, bolt_no , fixity = 'Fixed')
-                temp2 = cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg(length, r_min, b1, b2, t, f_y, bolt_no , fixity = 'Hinged')
+                temp = IS800_2007.cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg(length, r_min, b1, b2, t, f_y, bolt_no , fixity = 'Fixed')
+                temp2 = IS800_2007.cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg(length, r_min, b1, b2, t, f_y, bolt_no , fixity = 'Hinged')
                 k1 = (temp[3] +temp2[3]) /2
                 k2 = (temp[4] +temp2[4]) /2
                 k3 = (temp[5] +temp2[5]) /2
@@ -857,12 +881,12 @@ class IS800_2007(object):
                 k2 = 0.5
                 k3 = 60
             elif fixity == 'Partial':
-                temp = cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg(length,
+                temp = IS800_2007.cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg(length,
                                                                                                            r_min, b1,
                                                                                                            b2, t, f_y,
                                                                                                            bolt_no,
                                                                                                            fixity='Fixed')
-                temp2 = cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg(length,
+                temp2 = IS800_2007.cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg(length,
                                                                                                             r_min, b1,
                                                                                                             b2, t, f_y,
                                                                                                             bolt_no,

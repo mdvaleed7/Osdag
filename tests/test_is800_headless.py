@@ -1,6 +1,7 @@
 """Headless verification of pure-Python IS 800:2007 equations and P0/P1 regression guards."""
 
 import ast
+import sys
 from pathlib import Path
 from unittest import TestCase
 
@@ -8,24 +9,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_is800_class():
-    source_path = REPO_ROOT / "src/osdag/utils/common/is800_2007.py"
-    code = source_path.read_text(encoding="utf-8")
-    # Strip the circular wildcard import `from ...Common import *` and supply only the
-    # string constants referenced by IS800_2007 so pure checks run headlessly.
-    code = code.replace("from ...Common import *", "")
-    ns = {
-        "KEY_DISP_SUPPORT1": "Simply Supported",
-        "KEY_DISP_SUPPORT2": "Cantilever",
-        "KEY_DISP_LOAD1": "Normal",
-        "KEY_DISP_LOAD2": "Destabilizing",
-        "KEY_DP_FAB_SHOP": "Shop Weld",
-        "KEY_DP_FAB_FIELD": "Field weld",
-        "KEY_Plastic": "Plastic",
-        "KEY_Compact": "Compact",
-        "KEY_SemiCompact": "Semi-Compact",
-    }
-    exec(compile(code, str(source_path), "exec"), ns)
-    return ns["IS800_2007"]
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+    try:
+        from osdag.utils.common.is800_2007 import IS800_2007
+        return IS800_2007
+    finally:
+        sys.path.pop(0)
 
 
 class IS800HeadlessBenchmarks(TestCase):
@@ -105,3 +94,18 @@ class IS800HeadlessBenchmarks(TestCase):
         # Verify weldedPlateGirder.py no longer has bare unassigned `bending_strength_section` statement
         wpg_src = (REPO_ROOT / "src/osdag/design_type/plate_girder/weldedPlateGirder.py").read_text(encoding="utf-8")
         self.assertNotIn("\n                    bending_strength_section\n", wpg_src)
+
+    def test_partial_fixity_uses_the_existing_fixed_hinged_average(self):
+        name = "cl_7_5_1_2_equivalent_slenderness_ratio_of_truss_compression_members_loaded_one_leg"
+        solve = getattr(self.IS800, name)
+        for bolt_count, coefficients in ((1, (1.0, 0.425, 40)), (2, (0.45, 0.475, 12.5))):
+            with self.subTest(bolt_count=bolt_count):
+                result = solve(2500, 18, 75, 60, 6, 250, bolt_count, "Partial")
+                for actual, expected in zip(result[3:], coefficients):
+                    self.assertAlmostEqual(actual, expected, places=12)
+                k1, k2, k3 = coefficients
+                E = 200_000
+                from math import pi, sqrt
+                factor = sqrt(pi**2 * E / 250)
+                vv, psi = 2500 / (18 * factor), 135 / (12 * factor)
+                self.assertAlmostEqual(result[0], sqrt(k1 + k2 * vv**2 + k3 * psi**2), places=12)

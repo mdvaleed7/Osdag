@@ -839,6 +839,10 @@ class PlateGirderWelded(Member):
         # self.shear_strength = self.myround(self.V_d,5,'low')
     def bending_strength_girder(self):
         """Legacy IS 800:2007 flange-only low-shear calculation, not a girder design."""
+        # A repeat with unsupported inputs must not leave the previous capacity visible.
+        for result in ("M_d", "bending_strength_section_reduced", "beta_b_lt"):
+            if hasattr(self, result):
+                delattr(self, result)
         if getattr(self, "design_type", None) != KEY_DISP_DESIGN_TYPE_FLEXURE:
             raise NotImplementedError("Welded plate girder not assessed: lateral-torsional buckling is unverified.")
         if getattr(self, "high_shear_check", None) is not False:
@@ -855,18 +859,23 @@ class PlateGirderWelded(Member):
         fy, gamma_m0 = self.material_property.fy, self.gamma_m0
         if not all(math.isfinite(x) and x > 0 for x in (fy, gamma_m0)):
             raise ValueError("Welded plate girder not assessed: invalid steel yield strength or resistance factor.")
-        y_top = (depth - thickness) / 2
-        i_flange = 2 * (width * thickness**3 / 12 + width * thickness * y_top**2)
-        zez_flange = i_flange / (depth / 2)
-        zpz_flange = 2 * width * thickness * y_top
-        m_d = IS800_2007.cl_8_2_1_2_design_bending_strength(
-            self.section_class_girder,
-            zpz_flange,
-            zez_flange,
-            fy,
-            gamma_m0,
-            self.support,
-        )
+        try:
+            y_top = (depth - thickness) / 2
+            i_flange = 2 * (width * thickness**3 / 12 + width * thickness * y_top**2)
+            zez_flange = i_flange / (depth / 2)
+            zpz_flange = 2 * width * thickness * y_top
+            m_d = IS800_2007.cl_8_2_1_2_design_bending_strength(
+                self.section_class_girder,
+                zpz_flange,
+                zez_flange,
+                fy,
+                gamma_m0,
+                self.support,
+            )
+        except (OverflowError, ZeroDivisionError) as error:
+            raise ValueError("Welded plate girder not assessed: flange properties are outside the numeric range.") from error
+        if not all(math.isfinite(x) and x > 0 for x in (zez_flange, zpz_flange, m_d)):
+            raise ValueError("Welded plate girder not assessed: nonfinite or zero flange strength.")
         self.beta_b_lt = 1 if self.section_class_girder in ("Plastic", "Compact") else zez_flange / zpz_flange
         self.M_d = m_d
         self.bending_strength_section_reduced = m_d

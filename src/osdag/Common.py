@@ -17,7 +17,32 @@ from functools import lru_cache
 import sqlite3
 
 from .utils.common.other_standards import *
-from .utils.common.component import *
+from .steel_design_labels import (
+    KEY_Compact,
+    KEY_DISP_LOAD1,
+    KEY_DISP_LOAD2,
+    KEY_DISP_SUPPORT1,
+    KEY_DISP_SUPPORT2,
+    KEY_DP_FAB_FIELD,
+    KEY_DP_FAB_SHOP,
+    KEY_Plastic,
+    KEY_SemiCompact,
+    Support1,
+    Support2,
+    Support3,
+    Support4,
+    Top1,
+    Top2,
+    Top3,
+    Top4,
+    Torsion_Restraint1,
+    Torsion_Restraint2,
+    Torsion_Restraint3,
+    Warping_Restraint1,
+    Warping_Restraint2,
+    Warping_Restraint4,
+    Warping_Restraint5,
+)
 # from design_type.connection.fin_plate_connection import FinPlateConnection
 # from design_type.connection.column_cover_plate import ColumnCoverPlate
 
@@ -534,9 +559,6 @@ KEY_DISP_STEEL_COST = 'Steel cost (INR / per kg)'
 ###################################
 #Flexure Members
 ###################################
-KEY_Plastic = "Plastic"
-KEY_Compact = "Compact"
-KEY_SemiCompact = "Semi-Compact"
 KEY_Flexure_Member_MAIN_MODULE = 'Flexure Member'
 KEY_DISP_FLEXURE = 'Flexural Members - Simply Supported'
 KEY_DISP_FLEXURE2 = 'Flexural Members - Cantilever'
@@ -591,44 +613,25 @@ VALUES_SUPP_TYPE_temp = list((KEY_DISP_BENDING1 + " " + KEY_DISP_DESIGN_TYPE_FLE
 KEY_BENDING = 'Bending.type'
 KEY_SUPPORT = 'Flexure.Support'
 KEY_DISP_SUPPORT = 'End Conditions'
-KEY_DISP_SUPPORT1 = 'Simply Supported'
-KEY_DISP_SUPPORT2 = 'Cantilever'
 KEY_DISP_SUPPORT_LIST = list((KEY_DISP_SUPPORT1, KEY_DISP_SUPPORT2)) #[KEY_DISP_SUPPORT1, KEY_DISP_SUPPORT2]
 # KEY_SUPPORT1 = 'SimpSupport.Torsional'
 # KEY_SUPPORT2 = 'SimpSupport.Warping'
 KEY_DISP_LENGTH_BEAM = 'Effective Span (m)*'
 KEY_LOAD = 'Loading.Condition'
 KEY_DISP_LOAD = 'Loading Condition'
-KEY_DISP_LOAD1 ='Normal'
-KEY_DISP_LOAD2 = 'Destabilizing'
 KEY_DISP_LOAD_list = list((KEY_DISP_LOAD1, KEY_DISP_LOAD2))
 KEY_TORSIONAL_RES = 'Torsion.restraint'
 DISP_TORSIONAL_RES = 'Torsional restraint *'
-Torsion_Restraint1 = 'Fully Restrained'
-Torsion_Restraint2 = 'Partially Restrained-support connection'
-Torsion_Restraint3 = 'Partially Restrained-bearing support'
 Torsion_Restraint_list = list(( Torsion_Restraint1, Torsion_Restraint2, Torsion_Restraint3))
 KEY_WARPING_RES = 'Warping.restraint'
 DISP_WARPING_RES = 'Warping restraint *'
-Warping_Restraint1 = 'Both flanges fully restrained'
-Warping_Restraint2 = 'Compression flange fully restrained'
 # Warping_Restraint3 = 'Both flanges fully restrained'
-Warping_Restraint4 = 'Compressicm flange partially restrained'
-Warping_Restraint5 = 'Warping not restrained in both flanges'
 Warping_Restraint_list = list(( Warping_Restraint1, Warping_Restraint2, Warping_Restraint4, Warping_Restraint5))
 DISP_SUPPORT_RES = 'Support restraint *'
 KEY_SUPPORT_TYPE = 'Cantilever.Support'
-Support1 = 'Continous, with lateral restraint to top flange'
-Support2 = 'Continous, with partial torsional restraint'
-Support3 = 'Continous, with lateral and torsional restraint'
-Support4 = 'Restrained laterally, torsionally and against rotation on flange'
 Supprt_Restraint_list = list(( Support1, Support2, Support3, Support4))
 DISP_TOP_RES = 'Top restraint *'
 KEY_SUPPORT_TYPE2 = 'Cantilever.Top'
-Top1 = 'Free'
-Top2 = 'Lateral restraint to top flange'
-Top3 = 'Torsional rwstraint'
-Top4 = 'Lateral and Torsional restraint'
 Top_Restraint_list = list(( Top1, Top2, Top3, Top4))
 KEY_WEB_BUCKLING_option = ['Method A','Method B']
 KEY_BUCKLING_METHOD = 'Buckling.Method'
@@ -1310,8 +1313,6 @@ KEY_DP_WELD_TYPE_GROOVE = 'Groove Weld'
 KEY_DP_WELD_TYPE_VALUES = [KEY_DP_WELD_TYPE_FILLET, KEY_DP_WELD_TYPE_GROOVE]
 
 KEY_DISP_DP_WELD_FAB = 'Type of Weld Fabrication'
-KEY_DP_FAB_SHOP = 'Shop Weld'
-KEY_DP_FAB_FIELD = 'Field weld'
 KEY_DP_WELD_FAB_VALUES = [KEY_DP_FAB_SHOP, KEY_DP_FAB_FIELD]
 
 KEY_DISP_DP_WELD_MATERIAL_G_O = 'Material Grade Overwrite, Fu (MPa)'
@@ -2796,3 +2797,6 @@ FLEXURE_OPTIMIZATION_DESCRIPTION_Canti = str("<!DOCTYPE HTML PUBLIC \"-//W3C//DT
                "p, li { white-space: pre-wrap; }\n"
                "</style></head><body style=\" font-family:\'Arial\'; font-size:8.25pt; font-weight:400; font-style:normal;\">\n"
                ) + Allowable_Utilization_Para + Effective_Area_Para + Effective_Length_Para + OPTIMIZATION_TABLE_UI + Bearing_Length_Para
+
+# Legacy re-exports for callers using Common import *; initialize the catalogue and labels first.
+from .utils.common.component import *

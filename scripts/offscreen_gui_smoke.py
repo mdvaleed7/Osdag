@@ -1,5 +1,7 @@
 """Optional Linux offscreen validation. This is not a full graphical/CAD acceptance test."""
+import argparse
 import contextlib
+import importlib
 import os
 import sys
 
@@ -38,5 +40,26 @@ def main():
     window.close()
 
 
+def check_import_order(first):
+    from PyQt5.QtWidgets import QApplication
+    app = QApplication([])
+    with contextlib.redirect_stdout(sys.stderr):
+        importlib.import_module(first)
+        from osdag.Common import connectdb, KEY_DP_FAB_SHOP
+        from osdag.utils.common.component import Beam, Bolt
+        from osdag.utils.common.is800_2007 import IS800_2007
+    assert app is not None and connectdb("Bolt")
+    assert Beam.__name__ == "Beam" and Bolt.__name__ == "Bolt"
+    assert KEY_DP_FAB_SHOP in IS800_2007.cl_5_4_1_Table_5["gamma_mf"]
+    print(f"Independent first import passed: {first}.")
+
+
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--first-import", choices=["osdag.utils.common.is800_2007", "osdag.Common",
+                                                   "osdag.utils.common.component", "osdag.gui.ui_template"])
+    args = parser.parse_args()
+    if args.first_import:
+        check_import_order(args.first_import)
+    else:
+        main()

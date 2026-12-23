@@ -97,3 +97,19 @@ class WeldedGirderBenchmarks(TestCase):
                 with self.assertRaisesRegex(ValueError, "yield strength or resistance factor"):
                     self.methods["bending_strength_girder"](trial)
                 self.assertFalse(hasattr(trial, "M_d"))
+
+    def test_rejected_repeat_clears_prior_capacity_for_same_member(self):
+        trial = self.girder()
+        self.assertGreater(self.methods["bending_strength_girder"](trial), 0)
+        trial.high_shear_check = True
+        with self.assertRaisesRegex(NotImplementedError, "low shear has not been established"):
+            self.methods["bending_strength_girder"](trial)
+        for name in ("M_d", "bending_strength_section_reduced", "beta_b_lt"):
+            self.assertFalse(hasattr(trial, name))
+
+    def test_extreme_size_overflow_does_not_expose_a_capacity(self):
+        props = SimpleNamespace(flange_width=200, flange_thickness=1.0e120, depth=1.0e125)
+        trial = self.girder(section_property=props)
+        with self.assertRaisesRegex(ValueError, "outside the numeric range"):
+            self.methods["bending_strength_girder"](trial)
+        self.assertFalse(hasattr(trial, "M_d"))
