@@ -1,4 +1,5 @@
 """Validate real bundled data and transactional recovery without the GUI/CAD runtime."""
+from contextlib import closing
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import sqlite3
@@ -21,7 +22,7 @@ class CatalogueBootstrapTests(TestCase):
             touched_before = source.stat().st_mtime_ns
             self.assertEqual(catalogue.ensure_catalogue(source, target), target)
             self.assertEqual(source.stat().st_mtime_ns, touched_before)
-            with sqlite3.connect(target) as db:
+            with closing(sqlite3.connect(target)) as db:
                 self.assertEqual(db.execute("PRAGMA quick_check").fetchall(), [("ok",)])
                 self.assertGreater(db.execute("SELECT COUNT(*) FROM Bolt").fetchone()[0], 0)
                 self.assertGreater(db.execute("SELECT COUNT(*) FROM Material").fetchone()[0], 0)
@@ -31,9 +32,10 @@ class CatalogueBootstrapTests(TestCase):
         with TemporaryDirectory() as work:
             target = Path(work) / "catalogue.sqlite"
             catalogue.ensure_catalogue(SQL, target)
-            with sqlite3.connect(target) as db:
+            with closing(sqlite3.connect(target)) as db:
                 db.execute("CREATE TABLE LocalNote (message TEXT);")
                 db.execute("INSERT INTO LocalNote VALUES ('preserve custom row')")
+                db.commit()
             before = target.read_bytes()
             bad_sql = Path(work) / "newer.sql"
             bad_sql.write_text("SELECT invalid syntax !;", encoding="utf-8")
